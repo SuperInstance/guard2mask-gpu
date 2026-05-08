@@ -1,0 +1,19 @@
+[package]
+name = "guard2mask-gpu"
+version = "0.1.0"
+edition = "2021"
+description = "GPU-accelerated GUARD DSL constraint solver with Eisenstein integer checking and CUDA parallel AC-3"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+cudarc = { version = "0.9", features = ["driver", "nvrtc"], optional = true }
+rayon = "1.10"
+
+[features]
+default = []
+cuda = ["cudarc"]
+
+[dev-dependencies]
+criterion = "0.5"
+
+
