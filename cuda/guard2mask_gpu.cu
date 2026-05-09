@@ -13,28 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 
-// ========== Eisenstein integer operations ==========
-
-struct EisInt {
-    int32_t a;
-    int32_t b;
-};
-
-__device__ __host__ inline int64_t eis_norm(int32_t a, int32_t b) {
-    int64_t la = a, lb = b;
-    return la * la - la * lb + lb * lb;
-}
-
-__device__ __host__ inline bool eis_in_disk(
-    int32_t pa, int32_t pb,
-    int32_t ca, int32_t cb,
-    int64_t radius_sq
-) {
-    int64_t da = (int64_t)pa - ca;
-    int64_t db = (int64_t)pb - cb;
-    int64_t norm = da * da - da * db + db * db;
-    return norm <= radius_sq;
-}
+#include "eisenstein.cuh"
 
 // ========== Kernel 1: Batch Eisenstein constraint checking ==========
 // Grid: (N, M) where N = n_points, M = n_disks
@@ -94,17 +73,11 @@ __global__ void eis_to_ternary(
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_points) return;
 
-    int64_t da = (int64_t)points_a[i] - center_a;
-    int64_t db = (int64_t)points_b[i] - center_b;
-    int64_t norm = da * da - da * db + db * db;
-
-    if (norm <= inner_radius_sq) {
-        ternary[i] = 1;    // Pos: safely inside
-    } else if (norm <= outer_radius_sq) {
-        ternary[i] = 0;    // Zero: boundary zone
-    } else {
-        ternary[i] = -1;   // Neg: outside, violated
-    }
+    ternary[i] = eis_ternary(
+        points_a[i], points_b[i],
+        center_a, center_b,
+        inner_radius_sq, outer_radius_sq
+    );
 }
 
 // ========== Kernel 4: Parallel AC-3 domain propagation ==========
